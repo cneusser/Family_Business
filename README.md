@@ -16,7 +16,7 @@ Target address: https://cneusser.github.io/Family_Business/
 | `quiz.html` | Self-test with the same ten questions, at one's own pace; `?present` shows the class statistics |
 | `firebase-config.js` | Firebase configuration (same project and technique as the Osnabrück live quiz) |
 | `config.js` | Site address, release time of the slides, path of the PDF |
-| `live.js`, `site.js`, `site.css` | Shared logic, header and footer, layout |
+| `live.js`, `site.js`, `fbeo.css` | Shared logic, header and footer, layout |
 | `brand/`, `logos/`, `downloads/` | Logos of university and chair, logos of the opening slide, lecture PDF |
 
 The pages carry no QR codes. Students reach every poll with the QR code on the slide.
