@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live poll · Foundations of Family Business</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main class="narrow" id="main">
+  <div class="kicker" id="kick">Live poll</div>
+  <h1 class="q" id="q"></h1>
+  <p id="sub" class="hint" style="font-size:1rem"></p>
+  <div id="body"></div>
+  <p class="hint" style="margin-top:2rem"><a href="index.html#live">All polls</a> · The poll is anonymous. No name is asked; your answer is stored without any personal data.</p>
+</main>
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script>
+(function(){
+const {api,POLLS,LOGOS,esc,demoBanner,CFG}=FB;
+const qs=new URLSearchParams(location.search); const id=qs.get('id')||'hook'; const present=qs.has('present');
+const P=POLLS.find(p=>p.id===id)||POLLS[0]; const ix=POLLS.indexOf(P);
+const body=document.getElementById('body');
+document.getElementById('q').textContent=P.q;
+document.getElementById('kick').textContent='Live poll · '+P.slide;
+document.title=P.q+' · Live poll';
+const labels = P.type==='logos' ? LOGOS.map(l=>l[1]) : P.o;
+
+/* ---------------- student view ---------------- */
+function student(){
+  document.getElementById('sub').textContent = P.sub || 'Tap your answer.';
+  let sel = new Set((api.mine(P.id)||[]));
+  const thanks='<div class="thanks" id="th">Thank you, your answer has been sent. Look at the screen. You can still change it.</div>';
+  if(P.type==='logos'){
+    body.innerHTML='<div class="logos">'+LOGOS.map((l,i)=>'<button class="logo'+(sel.has(i)?' sel':'')+'" data-i="'+i+'" title="'+esc(l[1])+'" aria-label="'+esc(l[1])+'"><img src="logos/'+l[0]+'.png" alt="'+esc(l[1])+'"></button>').join('')+'</div>'+
+      '<div class="row"><button class="btn" id="send">Submit</button><span class="hint" id="cnt" style="margin:0"></span></div>'+thanks;
+    const cnt=()=>document.getElementById('cnt').textContent=sel.size+' of '+LOGOS.length+' selected';
+    cnt();
+    body.querySelectorAll('.logo').forEach(b=>b.onclick=()=>{const i=+b.dataset.i; sel.has(i)?sel.delete(i):sel.add(i); b.classList.toggle('sel'); cnt(); document.getElementById('th').classList.remove('show')});
+    document.getElementById('send').onclick=()=>send([...sel].sort((a,b)=>a-b));
+  } else {
+    body.innerHTML=P.o.map((o,i)=>'<button class="opt'+(sel.has(i)?' sel':'')+'" data-i="'+i+'"><span>'+esc(o)+'</span></button>').join('')+thanks;
+    body.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{body.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); send([+b.dataset.i])});
+  }
+  function send(arr){
+    const c = arr.length ? arr.join(',') : 'none';
+    const th=document.getElementById('th');
+    api.vote(P.id,c).then(r=>{ if(r&&r.ok){api.mine(P.id,arr); th.textContent='Thank you, your answer has been sent. Look at the screen. You can still change it.'; th.classList.add('show')} else throw new Error((r&&r.error)||'error') })
+      .catch(()=>{th.textContent='Sending failed. Please check your connection and tap again.'; th.classList.add('show')});
+  }
+}
+
+/* ---------------- presenter view ---------------- */
+function presenter(){
+  document.body.classList.add('present'); document.getElementById('main').classList.remove('narrow');
+  document.getElementById('sub').textContent='';
+  const url=(CFG.site||'')+'poll.html?id='+P.id;
+  body.innerHTML='<div class="stage"><div><div id="res"></div><div class="reveal" id="why">'+esc(P.why)+'</div>'+
+    '<div class="row"><button class="btn" id="resolve">Resolve</button><button class="btn ghost" id="reset">Reset</button>'+
+    (ix>0?'<a class="btn ghost" href="poll.html?id='+POLLS[ix-1].id+'&present">Previous poll</a>':'')+
+    (ix<POLLS.length-1?'<a class="btn ghost" href="poll.html?id='+POLLS[ix+1].id+'&present">Next poll</a>':'')+
+    '<a class="btn ghost" href="index.html#live">All polls</a>'+
+    (api.remote?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+
+    '</div><div class="hint" id="msg"></div></div>'+
+    '<aside class="qrbox"><img src="qr/qr-poll-'+P.id+'.png" alt="QR code"><div class="u">'+esc(url.replace(/^https?:\/\//,''))+'</div><div class="n" id="n">0</div><div class="nl">participants</div></aside></div>';
+  demoBanner(document.getElementById('main').querySelector('#body'));
+  let resolved=false;
+  function draw(r){
+    const n=r.n||0, c=r.counts||{}; document.getElementById('n').textContent=n;
+    const el=document.getElementById('res');
+    if(P.type==='logos'){
+      el.innerHTML='<div class="logos">'+LOGOS.map((l,i)=>{const v=c[i]||0, pct=n?Math.round(v/n*100):0;
+        return '<button class="logo" data-i="'+i+'" title="'+esc(l[1])+'"><img src="logos/'+l[0]+'.png" alt="'+esc(l[1])+'"><div class="meter"><i style="width:'+pct+'%"></i></div><div class="num"><b>'+v+'</b> yes · '+(n-v)+' no · '+pct+'%</div></button>'}).join('')+'</div>'+
+        '<p class="hint">"yes" = participants who marked the firm as a family business; "no" = participants who did not.</p>';
+    } else {
+      const tot=n||1;
+      el.innerHTML=P.o.map((o,i)=>{const v=c[i]||0; return '<button class="opt'+(resolved&&P.right===i?' right':'')+'" data-i="'+i+'"><div class="fill" style="width:'+Math.round(v/tot*100)+'%"></div><span>'+esc(o)+'</span><b>'+v+' · '+Math.round(v/tot*100)+'%</b></button>'}).join('');
+    }
+    if(!api.remote) el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>api.vote(P.id,b.dataset.i,api.rid()).then(tick));
+  }
+  function tick(){return api.res(P.id).then(r=>{draw(r); document.getElementById('msg').textContent=''}).catch(()=>{document.getElementById('msg').textContent='No connection to the live backend. Retrying.'})}
+  document.getElementById('resolve').onclick=()=>{resolved=true; document.getElementById('why').classList.add('show'); tick()};
+  let armed=0;
+  document.getElementById('reset').onclick=()=>{const now=Date.now(); const m=document.getElementById('msg');
+    if(now-armed>3000){armed=now; m.textContent='Click reset again within three seconds to delete all answers of this poll.'; return}
+    armed=0; const k=document.getElementById('key'); api.reset(P.id,k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Poll reset.':'Reset refused: wrong admin key.'; resolved=false; document.getElementById('why').classList.remove('show'); return api.res(P.id).then(draw)})};
+  tick(); setInterval(tick, api.remote?3000:1500);
+}
+present?presenter():student();
+})();
+</script>
+</body>
+</html>

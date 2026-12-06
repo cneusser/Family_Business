@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz · Foundations of Family Business</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main class="narrow" id="main">
+  <div class="kicker">Foundations of Family Business · Live quiz · Slide 40</div>
+  <h1 class="q" id="head">Check your understanding</h1>
+  <div class="prog"><i id="bar"></i></div>
+  <div id="stage"></div>
+  <p class="hint" style="margin-top:2rem"><a href="index.html">Lecture page</a> · Anonymous: only your ten answers are sent for the class statistics, without a name.</p>
+</main>
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script>
+(function(){
+const {api,esc,demoBanner,CFG}=FB;
+const Q=[
+ {c:'1 Relevance',q:'In Germany, 88% of private firms are family-controlled. What share of private-sector jobs do they provide?',
+  o:['About 88%','About 58%','About 46%','About 25%'],a:1,
+  w:'58% of jobs and 46% of revenue. The shares fall because family control declines with firm size.'},
+ {c:'1 Relevance',q:'What sets Germany apart from the United States and the United Kingdom?',
+  o:['Family firms exist only in Germany','German family firms are all small','Family firms stay family-controlled while they grow large, old and global','German family firms are mostly listed with dispersed owners'],a:2,
+  w:'78 of the 500 largest family businesses worldwide are German, and about half of listed German companies have a controlling family, against 22% in the United States and 16% in the United Kingdom.'},
+ {c:'1 Relevance',q:'A firm has 100 employees and is run by hired managers on behalf of a private equity fund. It is …',
+  o:['an SME, but not Mittelstand in the sense of IfM Bonn','Mittelstand, but not an SME','both SME and Mittelstand','a family business'],a:0,
+  w:'SME is a size class: fewer than 250 employees. Mittelstand in the IfM sense requires unity of ownership and management and has no size limit. The terms are not synonyms.'},
+ {c:'2 Definition',q:'Estimates of the share of family businesses range from 34% to 98%. What is the main reason?',
+  o:['Different years of measurement','Different definitions and methods','Errors in the statistics','Different exchange rates'],a:1,
+  w:'The definition is part of the empirical result. In Austria alone the share moves from 90% to 34% when one-person firms are left out.'},
+ {c:'2 Definition',q:'Which set contains the four elements of our working definition?',
+  o:['Size, age, industry, legal form','Ownership control, strategic influence, family relationships, continuity across generations','Founder, family CEO, family name, home region','Profit, growth, employment, reputation'],a:1,
+  w:'A family business is a firm in which one family or a family consortium controls ownership, exerts strategic influence on management, takes family relationships into account and intends continuity across generations.'},
+ {c:'3 Difference',q:'A family rejects a profitable merger because it would lose control of the firm. Which concept explains this best?',
+  o:['Agency theory','Socioemotional wealth','The EU definition of SMEs','The 30/13/3 rule'],a:1,
+  w:'Socioemotional wealth: families protect non-financial values such as control, identity and dynastic continuity, and they accept financial risk or forgone profit to keep them.'},
+ {c:'4 Strengths and weaknesses',q:'"Only 3% of family firms reach the fourth generation." How robust is this statement?',
+  o:['An official statistic for Germany','The result of a recent meta-analysis','A rule of thumb from one sample of about 200 Illinois manufacturers (1987)','A legal definition'],a:2,
+  w:'The 30/13/3 rule goes back to Ward (1987). It mixes survival of the firm, continuity of ownership and family management. A family that sells one firm and builds another counts as a failure.'},
+ {c:'5 Succession',q:'A family keeps 100% of the shares and appoints an external CEO. What has been handed over?',
+  o:['Ownership and management','Ownership only','Management only','Nothing; this is no succession'],a:2,
+  w:'Ownership and management are two separate decisions. Under every control-based definition the firm remains a family business.'},
+ {c:'5 Succession',q:'What do German SME owners plan per year until 2029, according to KfW?',
+  o:['Far more successions than closures','About 114,000 closures and 109,000 successions','No closures','About 10,000 successions'],a:1,
+  w:'Slightly more closures than successions are planned. These are plans, no completed transfers.'},
+ {c:'6 Research',q:'How has the typical research question changed?',
+  o:['From "under which conditions?" to "are family firms better?"','From "are family firms better?" to "under which conditions, and which family firms?"','Research on family firms has stopped','From qualitative cases to no data at all'],a:1,
+  w:'Current research replaces general claims with conditions: heterogeneity, process and configuration.'}
+];
+const present=new URLSearchParams(location.search).has('present');
+const stage=document.getElementById('stage'),bar=document.getElementById('bar');
+let i=0,ans=[];
+
+/* ---------------- student view ---------------- */
+function show(){
+  bar.style.width=(i/Q.length*100)+'%';
+  if(i>=Q.length)return result();
+  const x=Q[i];
+  stage.innerHTML='<div class="chap">Question '+(i+1)+' of '+Q.length+' · chapter '+x.c+'</div><h3 style="font-size:1.3rem;margin:0 0 1rem;line-height:1.3">'+esc(x.q)+'</h3>'+
+    x.o.map((o,k)=>'<button class="opt" data-k="'+k+'"><span>'+esc(o)+'</span></button>').join('')+
+    '<div class="fb" id="fb"></div><div class="row"><button class="btn" id="next" style="display:none">'+(i<Q.length-1?'Next question':'Show result')+'</button></div>';
+  stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+  document.getElementById('next').onclick=()=>{i++;show()};
+}
+function pick(k){
+  const x=Q[i];
+  stage.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(j===x.a)b.classList.add('rightq');else if(j===k)b.classList.add('wrong')});
+  if(ans[i]===undefined)ans[i]=k;
+  const fb=document.getElementById('fb');
+  fb.innerHTML='<b>'+(k===x.a?'Correct. ':'Not quite. ')+'</b>'+esc(x.w);
+  fb.classList.add('show'); document.getElementById('next').style.display='inline-block';
+}
+function result(){
+  const n=Q.filter((x,j)=>ans[j]===x.a).length;
+  api.vote('quiz',Q.map((x,j)=>j+':'+(ans[j]===undefined?'x':ans[j])).join(',')).catch(()=>{});
+  const msg=n>=9?'Excellent. You can explain what family businesses are and what makes them distinct.':n>=7?'Solid. Look at the questions you missed and open the matching deep dive.':'A good start. Go through the deep dives on the lecture page and try again.';
+  stage.innerHTML='<div class="chap">Your result</div><div class="score">'+n+' / '+Q.length+'</div><p style="margin-top:.6rem">'+msg+'</p>'+
+   '<ul class="rev">'+Q.map((x,j)=>'<li><span class="tag '+(ans[j]===x.a?'ok">✓':'no">✗')+'</span> '+(j+1)+'. '+esc(x.q)+(ans[j]===x.a?'':'<br><span style="color:#595959">'+esc(x.w)+'</span>')+'</li>').join('')+'</ul>'+
+   '<div class="row"><button class="btn" id="again">Try again</button><a class="btn ghost" href="index.html#deep">Deep dives</a></div>';
+  document.getElementById('again').onclick=()=>{i=0;ans=[];show()};
+}
+
+/* ---------------- presenter view ---------------- */
+function presenter(){
+  document.body.classList.add('present'); document.getElementById('main').classList.remove('narrow');
+  document.getElementById('head').textContent='Quiz: results of the class'; bar.parentNode.style.display='none';
+  const url=(CFG.site||'')+'quiz.html';
+  stage.innerHTML='<div class="stage"><div><div id="stats"></div><div class="reveal" id="detail"></div>'+
+    '<div class="row"><button class="btn ghost" id="reset">Reset</button><a class="btn ghost" href="index.html#live">All polls</a>'+
+    (api.remote?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+'</div><div class="hint" id="msg">Click a question to show the answers and the explanation. The hardest questions are listed first.</div></div>'+
+    '<aside class="qrbox"><img src="qr/qr-quiz.png" alt="QR code"><div class="u">'+esc(url.replace(/^https?:\/\//,''))+'</div><div class="n" id="n">0</div><div class="nl">finished</div></aside></div>';
+  if(!api.remote){const b=document.createElement('div'); b.className='banner'; b.textContent='Demo mode: no live backend is connected. Only quiz runs finished in this browser are counted.'; stage.prepend(b)}
+  let last={n:0,counts:{}}, open=-1;
+  function draw(r){ last=r; const n=r.n||0,c=r.counts||{}; document.getElementById('n').textContent=n;
+    const rows=Q.map((x,j)=>({j,x,ok:c[j+':'+x.a]||0})).sort((a,b)=>a.ok-b.ok||a.j-b.j);
+    document.getElementById('stats').innerHTML=rows.map(r=>{const pct=n?Math.round(r.ok/n*100):0; return '<div class="stat" data-j="'+r.j+'"><b>'+(r.j+1)+'</b><div><div class="l">'+esc(r.x.q)+'</div><div class="b"><i style="width:'+pct+'%"></i></div></div><div><b>'+pct+'%</b> correct</div></div>'}).join('');
+    document.getElementById('stats').querySelectorAll('.stat').forEach(el=>el.onclick=()=>{open=+el.dataset.j; detail()});
+  }
+  function detail(){ if(open<0)return; const x=Q[open], n=last.n||0, c=last.counts||{}; const d=document.getElementById('detail');
+    d.innerHTML='<b>'+(open+1)+'. '+esc(x.q)+'</b>'+x.o.map((o,k)=>{const v=c[open+':'+k]||0; return '<div class="opt'+(k===x.a?' rightq':'')+'" style="cursor:default"><span>'+esc(o)+'</span><b>'+v+(n?' · '+Math.round(v/n*100)+'%':'')+'</b></div>'}).join('')+'<p>'+esc(x.w)+'</p>';
+    d.classList.add('show') }
+  const tick=()=>api.res('quiz').then(r=>{draw(r); detail()}).catch(()=>{document.getElementById('msg').textContent='No connection to the live backend. Retrying.'});
+  let armed=0;
+  document.getElementById('reset').onclick=()=>{const now=Date.now(), m=document.getElementById('msg');
+    if(now-armed>3000){armed=now; m.textContent='Click reset again within three seconds to delete all quiz results.'; return}
+    armed=0; const k=document.getElementById('key'); api.reset('quiz',k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Quiz statistics reset.':'Reset refused: wrong admin key.'; tick()})};
+  tick(); setInterval(tick, api.remote?4000:2000);
+}
+present?presenter():show();
+})();
+</script>
+</body>
+</html>
