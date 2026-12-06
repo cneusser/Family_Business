@@ -1,57 +1,63 @@
 # Foundations of Family Business: lecture website
 
-Companion site for the lecture at the University of Siegen, winter semester 2026/2027.
+Companion site for the lecture at the University of Siegen, Chair of Family Business & Entrepreneurial Orientation (FBEO), winter semester 2026/2027.
 Target address: https://cneusser.github.io/Family_Business/
 
-## Files
-| File | Purpose |
+## Structure
+| Page | Purpose |
 |---|---|
-| `index.html` | Start page: guiding question, learning objectives, overview of all polls with QR codes, deep dives, sources |
-| `poll.html` | One page for every poll: `poll.html?id=hook` (logo wall), `own`, `vw`, `bakery`, `crit`, `m1`, `m2`, `close` |
-| `cloud.html` | Live word cloud |
-| `quiz.html` | Ten questions with instant feedback |
-| `config.js` | Address of the live backend (empty = demo mode) |
-| `live.js`, `site.css` | Shared logic and layout |
-| `logos/`, `qr/` | Logos of the opening slide, QR codes for every page |
-| `backend/Code.gs` | Google Apps Script that collects the answers (not served by GitHub Pages, only kept here) |
+| `index.html` | Start page with three entries: Contents, Polls, Live quiz |
+| `contents.html` | Lecture slides (PDF, offered from the release time on), self-test, deep dives, sources |
+| `polls.html` | Overview of all polls in the order of the lecture |
+| `poll.html?id=…` | One poll (`hook`, `own`, `vw`, `bakery`, `crit`, `m1`, `m2`, `close`); with `&present` the live result for the screen |
+| `cloud.html` | Word cloud; with `?present` the live cloud for the screen |
+| `live-quiz.html` | Live quiz for the students' phones (room code, nickname) |
+| `live-admin.html` | Live quiz host page for the screen (start game, lobby, questions, ranking, podium) |
+| `quiz.html` | Self-test with the same ten questions, at one's own pace; `?present` shows the class statistics |
+| `firebase-config.js` | Firebase configuration (same project and technique as the Osnabrück live quiz) |
+| `config.js` | Site address, release time of the slides, path of the PDF |
+| `live.js`, `site.js`, `site.css` | Shared logic, header and footer, layout |
+| `brand/`, `logos/`, `downloads/` | Logos of university and chair, logos of the opening slide, lecture PDF |
 
-Every page has two views. Without a parameter it is the page for the students' phones.
-With `?present` (or `&present`) it is the presenter view for the beamer: QR code, number of participants, live result, "Resolve", "Reset".
+The pages carry no QR codes. Students reach every poll with the QR code on the slide.
+The only exception is the lobby of the live quiz: the room code is new for every game, so the host page shows a QR code that already contains it.
 
 ## 1. Publish on GitHub Pages
 1. Create a public repository `Family_Business` in the account `cneusser`.
 2. Upload all files and folders to the root of the branch `main`.
 3. Settings, Pages: Source "Deploy from a branch", Branch `main`, folder `/ (root)`, Save.
-4. After one to two minutes the site is online.
 
-## 2. Connect the live backend (about ten minutes, once)
-GitHub Pages cannot store votes. Without a backend the site runs in demo mode:
-answers are counted only in the browser of the presenting device (tap an answer once per raised hand).
-To collect the answers from the students' phones:
+## 2. Firebase
+The site uses the Realtime Database of the existing project `osnabrueck-quiz`.
+- Before the lecture: Firebase console, Realtime Database, Rules: set `.read` and `.write` to `true` and publish.
+- After the lecture: lock the rules again or delete the data (`rooms/` and `familybusiness/`).
+- Test: open `live-admin.html`; the page must show "Connected to the database". Start a game and join with a phone.
+- Without access to the database the polls fall back to demo mode (answers counted on the presenting device only); the live quiz shows an error message.
 
-1. Create a new Google Sheet (any name).
-2. Extensions, Apps Script. Delete the sample code and paste the content of `backend/Code.gs`.
-3. Change `ADMIN_KEY` in line 11 to a word of your own. It protects the "Reset" buttons.
-4. Deploy, New deployment, type "Web app". Execute as: "Me". Who has access: "Anyone". Deploy and authorise.
-5. Copy the web app URL (it ends with `/exec`).
-6. Open `config.js`, paste the URL between the quotes of `endpoint`, and upload the file to GitHub again.
-7. Test with two phones: open `poll.html?id=hook&present` on the laptop, scan the QR code, select logos, submit.
-   The counts must change within about three seconds.
+## 3. Lecture slides (PDF)
+- `config.js` holds the release time: `release: '2026-12-09T12:00:00+01:00'`. Before that moment the Contents page shows "Not yet available".
+- This is a display rule in the browser, not a lock: the file is already in the repository and can be opened by anyone who knows its address.
+  If the slides must not be accessible before the lecture, upload `downloads/Foundations_of_Family_Business_Lecture.pdf` only afterwards.
+- The PDF in this folder was exported automatically. For the exact look of your fonts, export the deck from PowerPoint under the same file name.
 
-After a change of `Code.gs` choose Deploy, Manage deployments, Edit, Version "New version". The URL stays the same.
+## 4. In the lecture
+| Slide | Element | Screen |
+|---|---|---|
+| 2 | Logo vote | `poll.html?id=hook&present` |
+| 6 | Work for which firm? | `poll.html?id=own&present` |
+| 15 | Word cloud, then Volkswagen and the bakery | `cloud.html?present`, `poll.html?id=vw&present`, `poll.html?id=bakery&present` |
+| 17 | Which criterion? | `poll.html?id=crit&present` |
+| 29 | Two myths | `poll.html?id=m1&present`, `poll.html?id=m2&present` |
+| 40 | Live quiz | `live-admin.html` |
+| 42 | Closing question | `poll.html?id=close&present` |
 
-## 3. Before each lecture
-- Open every presenter view once and press "Reset" twice (enter the admin key).
-- Check `config.js`: demo mode shows a yellow notice in the presenter views.
+Reset every poll before the lecture ("Reset" twice in the presenter view).
 
 ## Data protection
-No names, no e-mail addresses, no cookies. Each browser creates a random id that is stored together with the answer,
-so that a changed answer replaces the earlier one. The answers are stored in your Google Sheet; the students' browsers
-therefore contact a Google server. Check whether this fits the rules of your university; otherwise use the demo mode
-or a tool licensed by the university.
+No real names, no e-mail addresses, no cookies. Polls store a random id per browser together with the answer; the live quiz stores the chosen nickname and the answers.
+The data are stored in a Google Firebase database (region europe-west1). Check whether this fits the rules of the university.
 
-## Limits
-- Tested with a local stand-in for the backend. The Google Apps Script itself could not be run during development; test it as described above.
-- Google limits simultaneous executions (about 30 at the same moment). For a class of up to about 100 this is normally sufficient.
+## Tested
+Live quiz, polls and word cloud were run through with a local stand-in for Firebase (host, three players, ten questions). The connection to the real database could not be tested during development.
 
 Teaching material, working version. Verify all figures against the original sources before use.

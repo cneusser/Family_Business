@@ -6,16 +6,20 @@
 <title>Live word cloud · Foundations of Family Business</title>
 <link rel="stylesheet" href="site.css">
 </head>
-<body>
+<body data-page="polls">
 <main class="narrow" id="main">
   <div class="kicker">Live word cloud · Slide 15</div>
   <h1 class="q">What is a family business for you?</h1>
   <p class="hint" style="font-size:1rem" id="sub">One to three words or short phrases.</p>
   <div id="body"></div>
-  <p class="hint" style="margin-top:2rem"><a href="index.html#live">All polls</a> · Anonymous. No name is asked.</p>
+  <p class="hint" style="margin-top:2rem"><a href="polls.html">All polls</a> · Anonymous. No name is asked.</p>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="config.js"></script>
 <script src="live.js"></script>
+<script src="site.js"></script>
 <script>
 (function(){
 const {api,esc,demoBanner,CFG}=FB; const present=new URLSearchParams(location.search).has('present');
@@ -28,11 +32,11 @@ const RESEARCH=[['ownership',100,0],['family',95,3],['management',84,1],['genera
 function student(){
   const mine=api.mine('cloud')||['','',''];
   body.innerHTML=[0,1,2].map(i=>'<div class="cloudin" style="margin:.5rem 0"><input id="w'+i+'" maxlength="32" autocomplete="off" placeholder="'+(i?'Optional':'Your word')+'" value="'+esc(mine[i]||'')+'"></div>').join('')+
-    '<div class="row"><button class="btn" id="send">Submit</button></div><div class="thanks" id="th"></div>';
+    '<div class="row"><button class="btn" id="send">Submit</button></div><div class="thanks" id="th"></div><div class="row" id="nx" style="display:none"><a class="btn" href="poll.html?id=vw">Next question</a></div>';
   document.getElementById('send').onclick=()=>{
     const ws=[0,1,2].map(i=>clean(document.getElementById('w'+i).value)).filter(Boolean); const th=document.getElementById('th');
     if(!ws.length){th.textContent='Please enter at least one word.'; th.classList.add('show'); return}
-    api.vote('cloud',[...new Set(ws)].join(',')).then(r=>{if(!(r&&r.ok))throw 0; api.mine('cloud',ws); th.textContent='Thank you. Look at the screen: your words are in the cloud. You can change them and submit again.'; th.classList.add('show')})
+    api.vote('cloud',[...new Set(ws)].join(',')).then(r=>{if(!(r&&r.ok))throw 0; api.mine('cloud',ws); th.textContent='Thank you. Look at the screen: your words are in the cloud. You can change them and submit again.'; th.classList.add('show'); document.getElementById('nx').style.display=''})
       .catch(()=>{th.textContent='Sending failed. Please check your connection and try again.'; th.classList.add('show')});
   };
 }
@@ -42,9 +46,9 @@ function presenter(){
   body.innerHTML='<div class="stage"><div><div class="cloud" id="cloud"></div>'+
     '<div class="legend" id="legend" style="display:none"><span><i style="background:#00385F"></i>Ownership and control</span><span><i style="background:#1A1A1A"></i>Management and governance</span><span><i style="background:#009ED4"></i>Continuity across generations</span><span><i style="background:#595959"></i>Family, culture and identity</span></div>'+
     '<div class="cloudin" style="margin-top:.8rem"><input id="wIn" placeholder="Add a word from the room and press Enter" autocomplete="off" maxlength="60"><button class="btn" id="add">Add</button></div>'+
-    '<div class="row"><button class="btn ghost" id="research">Show research criteria</button><button class="btn ghost" id="back" style="display:none">Back to our cloud</button><button class="btn ghost" id="reset">Reset</button><a class="btn ghost" href="index.html#live">All polls</a>'+
-    (api.remote?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+'</div><div class="hint" id="msg"></div></div>'+
-    '<aside class="qrbox"><img src="qr/qr-cloud.png" alt="QR code"><div class="u">'+esc(url.replace(/^https?:\/\//,''))+'</div><div class="n" id="n">0</div><div class="nl">participants</div></aside></div>';
+    '<div class="row"><button class="btn ghost" id="research">Show research criteria</button><button class="btn ghost" id="back" style="display:none">Back to our cloud</button><button class="btn ghost" id="reset">Reset</button><a class="btn ghost" href="polls.html">All polls</a>'+
+    (api.needsKey?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+'</div><div class="hint" id="msg"></div></div>'+
+    '<aside class="qrbox"><div class="n" id="n">0</div><div class="nl">participants</div><div class="nl" style="margin-top:.5rem">Slide 15</div></aside></div>';
   demoBanner(body);
   let research=false, timers=[];
   function draw(r){
@@ -55,7 +59,7 @@ function presenter(){
     ks.sort((a,b)=>hash(a)%97-hash(b)%97).forEach(k=>{const s=document.createElement('span'); const fs=(1.2+3.6*Math.sqrt(c[k]/max))*(max===1?0.7:1);
       s.textContent=k; s.style.fontSize=fs+'rem'; s.style.color=PAL[hash(k)%PAL.length]; s.title=c[k]+' ×'; el.appendChild(s)});
   }
-  const tick=()=>api.res('cloud').then(r=>{draw(r); document.getElementById('msg').textContent=''}).catch(()=>{document.getElementById('msg').textContent='No connection to the live backend. Retrying.'});
+  const tick=()=>api.res('cloud').then(r=>{draw(r); document.getElementById('msg').textContent=''}).catch(()=>{document.getElementById('msg').textContent='No access to the database. Check the connection and the Firebase rules.'});
   function add(){const inp=document.getElementById('wIn'); const ws=inp.value.split(/[,;]/).map(clean).filter(Boolean); inp.value='';
     Promise.all(ws.map(w=>api.vote('cloud',w,api.rid()))).then(tick); inp.focus()}
   document.getElementById('add').onclick=add;
@@ -68,7 +72,7 @@ function presenter(){
   let armed=0;
   document.getElementById('reset').onclick=()=>{const now=Date.now(), m=document.getElementById('msg');
     if(now-armed>3000){armed=now; m.textContent='Click reset again within three seconds to delete all words.'; return}
-    armed=0; const k=document.getElementById('key'); api.reset('cloud',k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Word cloud reset.':'Reset refused: wrong admin key.'; tick()})};
+    armed=0; const k=document.getElementById('key'); api.reset('cloud',k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Word cloud reset.':'Reset failed. Check the database rules.'; tick()})};
   tick(); setInterval(tick, api.remote?3000:1500);
 }
 present?presenter():student();

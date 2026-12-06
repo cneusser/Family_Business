@@ -6,16 +6,20 @@
 <title>Live poll · Foundations of Family Business</title>
 <link rel="stylesheet" href="site.css">
 </head>
-<body>
+<body data-page="polls">
 <main class="narrow" id="main">
   <div class="kicker" id="kick">Live poll</div>
   <h1 class="q" id="q"></h1>
   <p id="sub" class="hint" style="font-size:1rem"></p>
   <div id="body"></div>
-  <p class="hint" style="margin-top:2rem"><a href="index.html#live">All polls</a> · The poll is anonymous. No name is asked; your answer is stored without any personal data.</p>
+  <p class="hint" style="margin-top:2rem"><a href="polls.html">All polls</a> · The poll is anonymous. No name is asked; your answer is stored without any personal data.</p>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="config.js"></script>
 <script src="live.js"></script>
+<script src="site.js"></script>
 <script>
 (function(){
 const {api,POLLS,LOGOS,esc,demoBanner,CFG}=FB;
@@ -31,7 +35,7 @@ const labels = P.type==='logos' ? LOGOS.map(l=>l[1]) : P.o;
 function student(){
   document.getElementById('sub').textContent = P.sub || 'Tap your answer.';
   let sel = new Set((api.mine(P.id)||[]));
-  const thanks='<div class="thanks" id="th">Thank you, your answer has been sent. Look at the screen. You can still change it.</div>';
+  const thanks='<div class="thanks" id="th"></div>'+(P.next?'<div class="row" id="nx" style="display:none"><a class="btn" href="poll.html?id='+P.next+'">Next question</a></div>':'');
   if(P.type==='logos'){
     body.innerHTML='<div class="logos">'+LOGOS.map((l,i)=>'<button class="logo'+(sel.has(i)?' sel':'')+'" data-i="'+i+'" title="'+esc(l[1])+'" aria-label="'+esc(l[1])+'"><img src="logos/'+l[0]+'.png" alt="'+esc(l[1])+'"></button>').join('')+'</div>'+
       '<div class="row"><button class="btn" id="send">Submit</button><span class="hint" id="cnt" style="margin:0"></span></div>'+thanks;
@@ -46,7 +50,7 @@ function student(){
   function send(arr){
     const c = arr.length ? arr.join(',') : 'none';
     const th=document.getElementById('th');
-    api.vote(P.id,c).then(r=>{ if(r&&r.ok){api.mine(P.id,arr); th.textContent='Thank you, your answer has been sent. Look at the screen. You can still change it.'; th.classList.add('show')} else throw new Error((r&&r.error)||'error') })
+    api.vote(P.id,c).then(r=>{ if(r&&r.ok){api.mine(P.id,arr); th.textContent='Thank you, your answer has been sent. Look at the screen. You can still change it.'; th.classList.add('show'); const nx=document.getElementById('nx'); if(nx) nx.style.display=''} else throw new Error((r&&r.error)||'error') })
       .catch(()=>{th.textContent='Sending failed. Please check your connection and tap again.'; th.classList.add('show')});
   }
 }
@@ -60,10 +64,10 @@ function presenter(){
     '<div class="row"><button class="btn" id="resolve">Resolve</button><button class="btn ghost" id="reset">Reset</button>'+
     (ix>0?'<a class="btn ghost" href="poll.html?id='+POLLS[ix-1].id+'&present">Previous poll</a>':'')+
     (ix<POLLS.length-1?'<a class="btn ghost" href="poll.html?id='+POLLS[ix+1].id+'&present">Next poll</a>':'')+
-    '<a class="btn ghost" href="index.html#live">All polls</a>'+
-    (api.remote?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+
+    '<a class="btn ghost" href="polls.html">All polls</a>'+
+    (api.needsKey?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+
     '</div><div class="hint" id="msg"></div></div>'+
-    '<aside class="qrbox"><img src="qr/qr-poll-'+P.id+'.png" alt="QR code"><div class="u">'+esc(url.replace(/^https?:\/\//,''))+'</div><div class="n" id="n">0</div><div class="nl">participants</div></aside></div>';
+    '<aside class="qrbox"><div class="n" id="n">0</div><div class="nl">participants</div><div class="nl" style="margin-top:.5rem">'+esc(P.slide)+'</div></aside></div>';
   demoBanner(document.getElementById('main').querySelector('#body'));
   let resolved=false;
   function draw(r){
@@ -79,12 +83,12 @@ function presenter(){
     }
     if(!api.remote) el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>api.vote(P.id,b.dataset.i,api.rid()).then(tick));
   }
-  function tick(){return api.res(P.id).then(r=>{draw(r); document.getElementById('msg').textContent=''}).catch(()=>{document.getElementById('msg').textContent='No connection to the live backend. Retrying.'})}
+  function tick(){return api.res(P.id).then(r=>{draw(r); document.getElementById('msg').textContent=''}).catch(()=>{document.getElementById('msg').textContent='No access to the database. Check the connection and the Firebase rules.'})}
   document.getElementById('resolve').onclick=()=>{resolved=true; document.getElementById('why').classList.add('show'); tick()};
   let armed=0;
   document.getElementById('reset').onclick=()=>{const now=Date.now(); const m=document.getElementById('msg');
     if(now-armed>3000){armed=now; m.textContent='Click reset again within three seconds to delete all answers of this poll.'; return}
-    armed=0; const k=document.getElementById('key'); api.reset(P.id,k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Poll reset.':'Reset refused: wrong admin key.'; resolved=false; document.getElementById('why').classList.remove('show'); return api.res(P.id).then(draw)})};
+    armed=0; const k=document.getElementById('key'); api.reset(P.id,k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Poll reset.':'Reset failed. Check the database rules.'; resolved=false; document.getElementById('why').classList.remove('show'); return api.res(P.id).then(draw)})};
   tick(); setInterval(tick, api.remote?3000:1500);
 }
 present?presenter():student();

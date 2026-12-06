@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polls · Foundations of Family Business · University of Siegen</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body data-page="polls">
+<main>
+<div class="pagehead"><div class="kicker">02 · Polls</div><h1>Questions to the plenum</h1>
+<p>During the session you reach each poll with the QR code on the slide. Here they are in the order of the lecture.</p></div>
+<section><div class="list" id="hub"></div>
+<p class="hint" style="margin-top:1.2rem">All polls are anonymous. "Presenter view" shows the live result for the screen in the lecture hall.</p></section>
+</main>
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script src="site.js"></script>
+<script>
+(function(){
+const {POLLS,esc}=FB; const hub=document.getElementById('hub'); const items=[];
+POLLS.forEach((p,k)=>{ if(k===2) items.push({t:'Word cloud: What is a family business for you?',m:'Slide 15 · up to three words',open:'cloud.html',pres:'cloud.html?present'});
+  items.push({t:p.q,m:p.slide+(p.type==='logos'?' · tap the logos':' · one answer'),open:'poll.html?id='+p.id,pres:'poll.html?id='+p.id+'&present'}) });
+hub.innerHTML=items.map(x=>'<div class="card"><div class="t">'+esc(x.t)+'</div><div class="m">'+esc(x.m)+'</div><div class="row" style="margin-top:.2rem"><a class="btn small" href="'+x.open+'">Open</a><a class="btn small ghost" href="'+x.pres+'">Presenter view</a></div></div>').join('');
+})();
+</script>
+</body>
+</html>

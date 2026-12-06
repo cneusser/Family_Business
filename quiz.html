@@ -3,19 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quiz · Foundations of Family Business</title>
+<title>Self-test · Foundations of Family Business · University of Siegen</title>
 <link rel="stylesheet" href="site.css">
 </head>
-<body>
+<body data-page="contents">
 <main class="narrow" id="main">
-  <div class="kicker">Foundations of Family Business · Live quiz · Slide 40</div>
+  <div class="kicker">Foundations of Family Business · Self-test</div>
   <h1 class="q" id="head">Check your understanding</h1>
   <div class="prog"><i id="bar"></i></div>
   <div id="stage"></div>
-  <p class="hint" style="margin-top:2rem"><a href="index.html">Lecture page</a> · Anonymous: only your ten answers are sent for the class statistics, without a name.</p>
+  <p class="hint" style="margin-top:2rem"><a href="contents.html">Contents</a> · Ten questions at your own pace, as often as you like. Anonymous: only the ten answers are counted for the class statistics, without a name.</p>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="config.js"></script>
 <script src="live.js"></script>
+<script src="site.js"></script>
 <script>
 (function(){
 const {api,esc,demoBanner,CFG}=FB;
@@ -80,20 +84,20 @@ function result(){
   const msg=n>=9?'Excellent. You can explain what family businesses are and what makes them distinct.':n>=7?'Solid. Look at the questions you missed and open the matching deep dive.':'A good start. Go through the deep dives on the lecture page and try again.';
   stage.innerHTML='<div class="chap">Your result</div><div class="score">'+n+' / '+Q.length+'</div><p style="margin-top:.6rem">'+msg+'</p>'+
    '<ul class="rev">'+Q.map((x,j)=>'<li><span class="tag '+(ans[j]===x.a?'ok">✓':'no">✗')+'</span> '+(j+1)+'. '+esc(x.q)+(ans[j]===x.a?'':'<br><span style="color:#595959">'+esc(x.w)+'</span>')+'</li>').join('')+'</ul>'+
-   '<div class="row"><button class="btn" id="again">Try again</button><a class="btn ghost" href="index.html#deep">Deep dives</a></div>';
+   '<div class="row"><button class="btn" id="again">Try again</button><a class="btn ghost" href="contents.html#deep">Deep dives</a></div>';
   document.getElementById('again').onclick=()=>{i=0;ans=[];show()};
 }
 
 /* ---------------- presenter view ---------------- */
 function presenter(){
   document.body.classList.add('present'); document.getElementById('main').classList.remove('narrow');
-  document.getElementById('head').textContent='Quiz: results of the class'; bar.parentNode.style.display='none';
+  document.getElementById('head').textContent='Self-test: results of the class'; bar.parentNode.style.display='none';
   const url=(CFG.site||'')+'quiz.html';
   stage.innerHTML='<div class="stage"><div><div id="stats"></div><div class="reveal" id="detail"></div>'+
-    '<div class="row"><button class="btn ghost" id="reset">Reset</button><a class="btn ghost" href="index.html#live">All polls</a>'+
-    (api.remote?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+'</div><div class="hint" id="msg">Click a question to show the answers and the explanation. The hardest questions are listed first.</div></div>'+
-    '<aside class="qrbox"><img src="qr/qr-quiz.png" alt="QR code"><div class="u">'+esc(url.replace(/^https?:\/\//,''))+'</div><div class="n" id="n">0</div><div class="nl">finished</div></aside></div>';
-  if(!api.remote){const b=document.createElement('div'); b.className='banner'; b.textContent='Demo mode: no live backend is connected. Only quiz runs finished in this browser are counted.'; stage.prepend(b)}
+    '<div class="row"><button class="btn ghost" id="reset">Reset</button><a class="btn ghost" href="contents.html">Contents</a>'+
+    (api.needsKey?'<input id="key" placeholder="Admin key for reset" style="padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem;width:11rem">':'')+'</div><div class="hint" id="msg">Click a question to show the answers and the explanation. The hardest questions are listed first.</div></div>'+
+    '<aside class="qrbox"><div class="n" id="n">0</div><div class="nl">finished</div></aside></div>';
+  if(!api.remote){const b=document.createElement('div'); b.className='banner'; b.textContent='Demo mode: no connection to the Firebase database. Only runs finished in this browser are counted.'; stage.prepend(b)}
   let last={n:0,counts:{}}, open=-1;
   function draw(r){ last=r; const n=r.n||0,c=r.counts||{}; document.getElementById('n').textContent=n;
     const rows=Q.map((x,j)=>({j,x,ok:c[j+':'+x.a]||0})).sort((a,b)=>a.ok-b.ok||a.j-b.j);
@@ -103,11 +107,11 @@ function presenter(){
   function detail(){ if(open<0)return; const x=Q[open], n=last.n||0, c=last.counts||{}; const d=document.getElementById('detail');
     d.innerHTML='<b>'+(open+1)+'. '+esc(x.q)+'</b>'+x.o.map((o,k)=>{const v=c[open+':'+k]||0; return '<div class="opt'+(k===x.a?' rightq':'')+'" style="cursor:default"><span>'+esc(o)+'</span><b>'+v+(n?' · '+Math.round(v/n*100)+'%':'')+'</b></div>'}).join('')+'<p>'+esc(x.w)+'</p>';
     d.classList.add('show') }
-  const tick=()=>api.res('quiz').then(r=>{draw(r); detail()}).catch(()=>{document.getElementById('msg').textContent='No connection to the live backend. Retrying.'});
+  const tick=()=>api.res('quiz').then(r=>{draw(r); detail()}).catch(()=>{document.getElementById('msg').textContent='No access to the database. Check the connection and the Firebase rules.'});
   let armed=0;
   document.getElementById('reset').onclick=()=>{const now=Date.now(), m=document.getElementById('msg');
     if(now-armed>3000){armed=now; m.textContent='Click reset again within three seconds to delete all quiz results.'; return}
-    armed=0; const k=document.getElementById('key'); api.reset('quiz',k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Quiz statistics reset.':'Reset refused: wrong admin key.'; tick()})};
+    armed=0; const k=document.getElementById('key'); api.reset('quiz',k?k.value:'').then(r=>{m.textContent=(r&&r.ok)?'Quiz statistics reset.':'Reset failed. Check the database rules.'; tick()})};
   tick(); setInterval(tick, api.remote?4000:2000);
 }
 present?presenter():show();
