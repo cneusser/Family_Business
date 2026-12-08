@@ -22,7 +22,7 @@
 
    Data paths used by this site:
        rooms/<code>/...            live quiz (as in the Osnabrueck version)
-       familybusiness/polls/...    polls, word cloud, self-test statistics
+       rooms/FBPOLLS/polls/...     polls, word cloud, self-test statistics
 ============================================================================ */
 
 window.FIREBASE_CONFIG = {

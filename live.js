@@ -17,7 +17,8 @@ let db = null;
   try{ if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(c); db = firebase.database(); }catch(e){ console.error('Firebase init error', e); db = null; }
 })();
 const remote = !!db;
-const BASE = 'familybusiness/polls/';
+// Stored below rooms/, because the database rules of the project are open for that path (live quiz).
+const BASE = 'rooms/FBPOLLS/polls/';
 function count(rows){ const counts = Object.create(null);
   rows.forEach(c => String(c).split(',').filter(Boolean).forEach(t => counts[t] = (counts[t]||0) + 1)); return counts }
 const fire = {

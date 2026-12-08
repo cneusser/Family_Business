@@ -30,7 +30,7 @@ The only exception is the lobby of the live quiz: the room code is new for every
 ## 2. Firebase
 The site uses the Realtime Database of the existing project `osnabrueck-quiz`.
 - Before the lecture: Firebase console, Realtime Database, Rules: set `.read` and `.write` to `true` and publish.
-- After the lecture: lock the rules again or delete the data (`rooms/` and `familybusiness/`).
+- After the lecture: lock the rules again or delete the data (`rooms/`, which also holds the polls under `rooms/FBPOLLS/`).
 - Test: open `live-admin.html`; the page must show "Connected to the database". Start a game and join with a phone.
 - Without access to the database the polls fall back to demo mode (answers counted on the presenting device only); the live quiz shows an error message.
 
